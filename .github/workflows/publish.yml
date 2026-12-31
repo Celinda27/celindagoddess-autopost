@@ -1,0 +1,30 @@
+name: Auto post
+
+on:
+  schedule:
+    - cron: '17 15 * * *' # 10:17 in Bogota
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Publish the post that is due
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          # Posts for real only when the repository variable LIVE is "true"
+          MODE: ${{ vars.LIVE == 'true' && '--live' || '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node publish.mjs $MODE
